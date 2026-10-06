@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yong's Food Hub - POS</title>
+<link rel="icon" href="logo.png">
+<style>
+:root{--red:#c8102e;--red-d:#9d0b23;--yellow:#f5b301;--ink:#312c29;--mute:#746b65;--line:#e8e0d8;--bg:#f5f1ec;--card:#fffdfa;--selected:#fff0f1;--ok:#34774b;--header:#282522;--header-muted:#d5cbc4;--shadow:0 5px 18px #38291e0b}
+*{box-sizing:border-box}
+html{height:100%;font-size:calc(16px * var(--font-scale,1))}
+body{height:100vh;height:100dvh;min-height:0;margin:0;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+body[data-theme="dark"]{--ink:#e1d9d1;--mute:#b1a69d;--line:#504943;--bg:#292624;--card:#332f2c;--selected:#49363a;--ok:#82b58e;--header:#24211f;--header-muted:#c0b6ad;--shadow:0 5px 18px #100e0c33}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yellow);outline-offset:1px}
+header{background:var(--header);color:var(--ink);display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:3px solid var(--yellow);flex-wrap:wrap}
+header .brand{display:flex;align-items:center;gap:12px;min-width:0}
+header img{height:44px;width:44px;border-radius:50%;background:#fff}
+header h1{font-size:1.15rem;margin:0;font-weight:800}
+header h1,header #who{color:#f3eee9}
+header small{color:var(--header-muted)}
+#who{font-weight:700}.hl{background:none;border:1px solid #756b65;color:#f3eee9;padding:7px 11px;border-radius:10px;text-decoration:none;font-size:.9rem;white-space:nowrap;transition:background .16s ease,border-color .16s ease}
+.hl:hover{background:#ffffff12;border-color:#a99c92}
+#clock{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--header-muted);white-space:nowrap}
+.header-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+main{flex:1;min-height:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,380px)}
+.left{display:flex;flex-direction:column;min-height:0;padding:16px 14px 0 18px}
+.held{display:flex;gap:8px;align-items:center;overflow-x:auto;padding-bottom:8px;min-height:44px}
+.held b{white-space:nowrap;color:var(--mute);font-weight:600}
+.held-help{margin:0 0 8px;color:var(--mute);font-size:.85rem}
+.chip{white-space:nowrap;background:var(--card);color:var(--ink);border:2px solid var(--yellow);padding:6px 12px;font-weight:700}
+.chip.on{background:var(--yellow)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}
+.tab{white-space:nowrap;padding:10px 16px;background:var(--line);border:2px solid var(--line);border-radius:10px;font-weight:700;color:var(--ink);transition:background .16s ease,border-color .16s ease,transform .16s ease}
+.tab:hover{background:var(--card);border-color:var(--mute)}
+.tab.on{background:var(--red);border-color:var(--red);color:#fff}
+#refreshment-options{padding-bottom:8px}
+#refreshment-options[hidden],#milk-tea-sizes[hidden]{display:none}
+.sub-tabs{padding-bottom:8px}
+.sauce-tabs{display:flex;gap:6px;overflow-x:auto;padding:0 0 8px}
+.sauce-tabs[hidden]{display:none}
+.size-tabs{display:flex;gap:6px;padding:0 0 8px}
+.size-tab{padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
+.size-tab.on{background:var(--selected);border-color:var(--red);color:var(--red)}
+.tools{display:flex;gap:8px;padding-bottom:10px;min-width:0}
+.tools input,.tools select{min-width:0;padding:8px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+.tools input{flex:1}
+.tools select{flex:0 1 190px}
+.grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));grid-auto-rows:minmax(84px,auto);gap:10px;align-content:start;padding:2px 4px 16px 2px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;color:var(--ink);box-shadow:var(--shadow);transition:border-color .16s ease,transform .16s ease,box-shadow .16s ease}
+.tile span{overflow-wrap:anywhere}
+.tile:hover{border-color:var(--red);transform:translateY(-2px);box-shadow:0 8px 20px #38291e18}
+.tile:active{transform:scale(.985)}
+.tile span{font-weight:700;line-height:1.2}
+.tile .variant{align-self:flex-start;padding:2px 6px;border-radius:999px;background:var(--selected);color:var(--red);font-size:.78em;font-weight:750}
+.tile em{font-style:normal;color:var(--red);font-weight:800}
+aside{background:var(--card);border-left:1px solid var(--line);box-shadow:-5px 0 18px #38291e08;display:flex;flex-direction:column;min-height:0;min-width:0}
+.meta{display:flex;gap:8px;padding:12px;border-bottom:1px solid var(--line)}
+.meta select,.meta input{flex:1;min-width:0;padding:9px;border:2px solid var(--line);border-radius:8px;font:inherit;background:var(--card);color:var(--ink)}
+.meta :disabled{background:var(--line);color:var(--mute)}
+#lines{flex:1;overflow-y:auto;padding:6px 12px}
+.empty{color:var(--mute);text-align:center;margin-top:40px}
+.line{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.line .nm{font-weight:700}
+.line .nt{grid-column:1/-1;color:var(--mute);font-size:.88rem}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:34px;height:34px;background:var(--bg);color:var(--ink);font-weight:800;font-size:1.1rem}
+.qty .n{min-width:22px;text-align:center;font-weight:800}
+.line .tot{text-align:right;font-weight:700}
+.line .lnk{background:none;color:var(--red);padding:0;font-size:.88rem;text-decoration:underline;justify-self:start}
+.foot{padding:14px;border-top:1px solid var(--line);background:var(--card)}
+.sum{display:flex;justify-content:space-between;font-size:1.5rem;font-weight:800;margin-bottom:10px}
+.row{display:flex;gap:8px}
+.btn{padding:14px;font-weight:800;flex:1;border-radius:10px;transition:filter .16s ease,transform .16s ease}
+.btn:hover:not(:disabled){filter:brightness(1.04);transform:translateY(-1px)}
+.pay{background:var(--red);color:#fff}.pay:hover{background:var(--red-d)}
+.hold{background:var(--yellow);color:#1c1a19}
+.ghost{background:var(--bg);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.small{margin-top:8px}.small .btn{padding:8px;font-weight:600;font-size:.9rem}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px}
+#modal[hidden]{display:none}
+#void-modal{position:fixed;z-index:12;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px}
+#void-modal[hidden]{display:none}
+.box{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:22px;width:100%;max-width:400px;max-height:96vh;overflow:auto;box-shadow:var(--shadow)}
+.box h2{margin:0 0 4px}
+.big{font-size:2.2rem;font-weight:800;color:var(--red)}
+.box label{display:block;margin:12px 0 4px;font-weight:600}
+.box input[type=number]{width:100%;padding:10px;font:inherit;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.box input[type=text]{width:100%;padding:10px;font:inherit;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.methods{display:flex;gap:6px}
+.methods button{flex:1;padding:12px;background:var(--bg);color:var(--ink);font-weight:700;border:2px solid transparent}
+.methods button.on{border-color:var(--red);background:var(--selected)}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.quick button{padding:8px 12px;background:var(--bg);color:var(--ink);font-weight:600}
+.change{margin-top:10px;font-size:1.2rem;font-weight:800;color:var(--ok)}
+.err{color:var(--red);font-weight:600;margin-top:8px;min-height:1.2em}
+.settings-box{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:20px;width:100%;max-width:400px}
+.settings-box h2{margin:0 0 14px}
+.settings-box label{display:block;margin:12px 0 5px;font-weight:650}
+.settings-box select{width:100%;padding:10px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.settings-actions{display:flex;gap:8px;margin-top:18px}
+.settings-actions button{flex:1;padding:10px;font-weight:700}
+#settings-save{background:var(--red);color:#fff}
+#settings-cancel{background:var(--bg);color:var(--ink)}
+#settings-modal{position:fixed;z-index:10;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px}
+#settings-modal[hidden]{display:none}
+.receipt-modal{position:fixed;z-index:11;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:12px}
+.receipt-modal[hidden]{display:none}
+.receipt-dialog{width:100%;max-width:420px;max-height:96vh;overflow:auto;padding:18px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px}
+.receipt-dialog h2{margin:0}
+.receipt-paper{font-family:Consolas,"Courier New",monospace;font-size:.9em}
+.receipt-center{text-align:center}
+.receipt-brand{font-family:"Segoe UI",system-ui,sans-serif;font-size:1.15em;font-weight:800}
+.receipt-subtitle{color:var(--mute)}
+.receipt-rule{border:0;border-top:1px dashed var(--mute);margin:10px 0}
+.receipt-row{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.receipt-row > :first-child{min-width:0;overflow-wrap:anywhere}
+.receipt-total{font-size:1.15em;font-weight:800}
+.receipt-actions{display:flex;gap:8px;margin-top:16px}
+.receipt-actions button{flex:1;padding:10px;font-weight:750}
+#receipt-print{background:var(--red);color:#fff}
+#receipt-close{background:var(--bg);color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--header);color:#f3eee9;padding:10px 18px;border-radius:999px;box-shadow:var(--shadow);opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+@media(max-width:900px){
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(230px,40vh);grid-template-rows:minmax(0,1fr) minmax(230px,40dvh)}
+  .left{padding:10px 12px 0}
+  aside{border-left:0;border-top:3px solid var(--ink);min-height:0}
+  #lines{flex:1;min-height:0;max-height:none}
+}
+@media(max-width:560px){
+  header{gap:8px;padding:8px 10px}
+  header .brand{flex:1 1 190px;gap:8px}
+  header img{height:36px;width:36px}
+  header h1{font-size:1rem}
+  header small{font-size:.78rem}
+  #clock{margin-left:auto;font-size:.85rem}
+  .header-actions{flex:1 1 100%;justify-content:flex-start;gap:6px}
+  .hl{padding:6px 8px;font-size:.82rem}
+  .tools{flex-wrap:wrap}
+  .tools input{flex:1 1 170px}
+  .tools select{flex:1 1 140px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,125px),1fr));gap:8px}
+  .meta{padding:8px;gap:6px}
+  .meta select,.meta input{padding:8px;font-size:.9rem}
+  .foot{padding:10px}
+  .sum{font-size:1.25rem}
+  .btn{padding:12px 8px}
+  .small .btn{padding:8px 6px}
+  .box,.settings-box{padding:16px}
+}
+@media(max-width:360px){
+  header .brand{flex-basis:100%}
+  #clock{margin-left:0}
+  .grid{grid-template-columns:1fr}
+}
+@media print{
+  @page{size:80mm auto;margin:4mm}
+  body{height:auto;min-height:0;overflow:visible;background:#fff;color:#000}
+  body *{visibility:hidden!important}
+  #receipt-modal,#receipt-modal *{visibility:visible!important}
+  #receipt-modal{position:absolute;inset:0;display:block!important;padding:0;background:#fff}
+  .receipt-dialog{width:100%;max-width:none;max-height:none;overflow:visible;padding:0;border:0;border-radius:0;background:#fff;color:#000}
+  .receipt-paper{font-size:10pt}
+  .receipt-actions{display:none!important}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="brand"><img src="logo.png" alt=""><div><h1>Yong's Food Hub</h1><small>One bite. One sip. One vibe.</small></div></div><span id="clock"></span><nav class="header-actions"><span id="who"></span><a class="hl" id="dash" href="dashboard.html" hidden>Dashboard</a><button class="hl" id="settings">Settings</button><button class="hl" id="pin">Change PIN</button><button class="hl" id="out">Log out</button></nav></header>
+<main>
+  <section class="left">
+    <div class="held" id="held" aria-label="Saved open orders"></div>
+    <p class="held-help" id="held-help">Held orders are unpaid orders saved for later. Select one above to continue it.</p>
+    <div class="tabs" id="tabs"></div>
+    <div id="refreshment-options" hidden>
+      <div class="tabs sub-tabs" id="refreshment-tabs" aria-label="Refreshment type"></div>
+      <div class="size-tabs" id="milk-tea-sizes" aria-label="Milk tea size" hidden>
+        <button type="button" class="size-tab on" data-size="16oz">16 oz</button>
+        <button type="button" class="size-tab" data-size="22oz">22 oz</button>
+      </div>
+    </div>
+    <div class="tabs sauce-tabs" id="value-meal-options" aria-label="Value Meal sauce" hidden></div>
+    <div class="tools">
+      <input type="search" id="search" placeholder="Search menu items" aria-label="Search menu items">
+      <select id="sort" aria-label="Sort menu items">
+        <option value="default">Recommended order</option>
+        <option value="name">Name A to Z</option>
+        <option value="price-low">Price: low to high</option>
+        <option value="price-high">Price: high to low</option>
+      </select>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+  <aside>
+    <div class="meta">
+      <select id="type" aria-label="Order type"><option value="dine_in">Dine-in</option><option value="takeout">Takeout</option><option value="delivery">Delivery</option></select>
+      <input id="table" placeholder="Table / name" aria-label="Table or customer name">
+    </div>
+    <div id="lines"></div>
+    <div class="foot">
+      <div class="sum"><span>Total</span><span id="total">₱0.00</span></div>
+      <div class="row"><button class="btn hold" id="hold" title="Save this unpaid order so you can reopen it later.">Hold order</button><button class="btn pay" id="pay">Pay</button></div>
+      <div class="row small"><button class="btn ghost" id="clear">New order</button><button class="btn ghost" id="void" hidden>Void order</button></div>
+    </div>
+  </aside>
+</main>
+<div id="modal" hidden><div class="box">
+  <h2>Payment</h2><div class="big" id="mtotal"></div>
+  <label>Method</label>
+  <div class="methods" id="methods"><button data-m="cash" class="on">Cash</button><button data-m="gcash">GCash</button></div>
+  <div id="cashbox"><label for="tend">Cash received</label><input type="number" id="tend" min="0" step="0.01">
+    <div class="quick" id="quick"></div><div class="change" id="change"></div></div>
+  <div class="err" id="err"></div>
+  <div class="row" style="margin-top:12px"><button class="btn ghost" id="mcancel">Back</button><button class="btn pay" id="mok">Confirm payment</button></div>
+</div></div>
+<div id="void-modal" hidden>
+  <section class="box" role="dialog" aria-modal="true" aria-labelledby="void-title">
+    <h2 id="void-title">Void order</h2>
+    <p id="void-description">This action cannot be undone.</p>
+    <label for="void-reason">Reason for voiding</label>
+    <input type="text" id="void-reason" maxlength="200" required autocomplete="off">
+    <div class="err" id="void-error" role="alert"></div>
+    <div class="row" style="margin-top:12px">
+      <button type="button" class="btn ghost" id="void-cancel">Cancel</button>
+      <button type="button" class="btn pay" id="void-confirm">Void order</button>
+    </div>
+  </section>
+</div>
+<div id="receipt-modal" class="receipt-modal" hidden>
+  <section class="receipt-dialog" role="dialog" aria-modal="true" aria-labelledby="receipt-title">
+    <h2 id="receipt-title">Receipt preview</h2>
+    <div id="receipt-content"></div>
+    <div class="receipt-actions"><button type="button" id="receipt-close">Close</button><button type="button" id="receipt-print">Print receipt</button></div>
+  </section>
+</div>
+<div id="settings-modal" hidden>
+  <section class="settings-box" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <h2 id="settings-title">POS display settings</h2>
+    <label for="theme-setting">Color theme</label>
+    <select id="theme-setting"><option value="light">Light</option><option value="dark">Dark</option></select>
+    <label for="font-setting">Font size</label>
+    <select id="font-setting"><option value="small">Small</option><option value="standard">Standard</option><option value="large">Large</option></select>
+    <div class="settings-actions"><button type="button" id="settings-cancel">Cancel</button><button type="button" id="settings-save">Save settings</button></div>
+  </section>
+</div>
+<div id="toast"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const peso = (c) => '₱' + (c / 100).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toCents = (v) => Math.round((parseFloat(v) || 0) * 100);
+
+async function api(method, path, body) {
+  const r = await fetch('/api' + path, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json();
+  if (r.status === 401) { location.href = '/'; throw new Error(d.error); }
+  if (!r.ok) throw new Error(d.error || 'Something went wrong');
+  return d;
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2600); }
+
+const SETTINGS_KEY = 'resto-dashboard-settings';
+const FONT_SCALES = { small: '0.9', standard: '1', large: '1.15' };
+function readSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+    return {
+      theme: saved.theme === 'dark' ? 'dark' : 'light',
+      fontSize: Object.hasOwn(FONT_SCALES, saved.fontSize) ? saved.fontSize : 'standard',
+    };
+  } catch (error) {
+    toast('Could not load saved settings: ' + error.message);
+    return { theme: 'light', fontSize: 'standard' };
+  }
+}
+function applySettings(settings) {
+  document.body.dataset.theme = settings.theme;
+  document.documentElement.style.setProperty('--font-scale', FONT_SCALES[settings.fontSize]);
+}
+function openSettings() {
+  const settings = readSettings();
+  $('#theme-setting').value = settings.theme;
+  $('#font-setting').value = settings.fontSize;
+  $('#settings-modal').hidden = false;
+  $('#theme-setting').focus();
+}
+$('#settings').onclick = openSettings;
+$('#settings-cancel').onclick = () => { $('#settings-modal').hidden = true; };
+$('#settings-save').onclick = () => {
+  const settings = { theme: $('#theme-setting').value, fontSize: $('#font-setting').value };
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    applySettings(settings);
+    $('#settings-modal').hidden = true;
+    toast('Display settings saved.');
+  } catch (error) {
+    toast('Could not save settings: ' + error.message);
+  }
+};
+$('#settings-modal').onclick = (event) => {
+  if (event.target === $('#settings-modal')) $('#settings-modal').hidden = true;
+};
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') $('#settings-modal').hidden = true;
+});
+window.addEventListener('storage', (event) => {
+  if (event.key === SETTINGS_KEY) applySettings(readSettings());
+});
+applySettings(readSettings());
+
+const ALL_CATEGORIES = 'All items';
+const REFRESHMENTS_CATEGORY = 'Refreshments';
+const VALUE_MEALS_CATEGORY = 'Value Meals';
+const REFRESHMENT_TYPES = ['Milk Tea', 'Iced Coffee', 'Ice Blended'];
+const VALUE_MEAL_SAUCES = ['Sweet Chili', 'Gravy', 'BBQ', 'Buffalo'];
+let menu = [], cats = [], cat = null, held = [];
+let refreshmentType = 'Milk Tea', milkTeaSize = '16oz';
+let valueMealSauce = 'Gravy';
+let cart = { orderId: null, items: [] };
+let method = 'cash';
+
+const subtotal = () => cart.items.reduce((s, i) => s + i.price * i.qty, 0);
+
+function renderTabs() {
+  $('#tabs').innerHTML = cats.map((c) => `<button class="tab ${c === cat ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  const refreshmentsSelected = cat === REFRESHMENTS_CATEGORY;
+  $('#refreshment-options').hidden = !refreshmentsSelected;
+  $('#refreshment-tabs').innerHTML = REFRESHMENT_TYPES.map((type) =>
+    `<button class="tab ${type === refreshmentType ? 'on' : ''}" data-type="${esc(type)}">${esc(type)}</button>`
+  ).join('');
+  $('#milk-tea-sizes').hidden = !refreshmentsSelected || refreshmentType !== 'Milk Tea';
+  $('#value-meal-options').hidden = cat !== VALUE_MEALS_CATEGORY;
+  $('#value-meal-options').innerHTML = VALUE_MEAL_SAUCES.map((sauce) =>
+    `<button type="button" class="tab ${sauce === valueMealSauce ? 'on' : ''}" data-sauce="${esc(sauce)}">${esc(sauce)}</button>`
+  ).join('');
+  document.querySelectorAll('.size-tab').forEach((button) => {
+    button.classList.toggle('on', button.dataset.size === milkTeaSize);
+  });
+}
+function refreshmentTypeOf(item) {
+  if (/ Milk Tea (16oz|22oz)$/i.test(item.name)) return 'Milk Tea';
+  if (/^Iced /i.test(item.name)) return 'Iced Coffee';
+  if (/ Ice Blended$/i.test(item.name)) return 'Ice Blended';
+  return null;
+}
+function findMenuItems(items, category, query, selectedType, selectedSize) {
+  const matches = [];
+  let index = 0;
+  while (index < items.length) {
+    const item = items[index];
+    let matchesCategory = category === ALL_CATEGORIES || item.category === category;
+    if (category === REFRESHMENTS_CATEGORY) {
+      matchesCategory = refreshmentTypeOf(item) === selectedType;
+      if (matchesCategory && selectedType === 'Milk Tea') matchesCategory = item.name.endsWith(` ${selectedSize}`);
+    }
+    const matchesQuery = item.name.toLocaleLowerCase().includes(query);
+    if (matchesCategory && matchesQuery) matches.push(item);
+    index++;
+  }
+  return matches;
+}
+function sortMenuItems(items, sort) {
+  switch (sort) {
+    case 'name':
+      return items.sort((a, b) => a.name.localeCompare(b.name));
+    case 'price-low':
+      return items.sort((a, b) => a.price - b.price || a.name.localeCompare(b.name));
+    case 'price-high':
+      return items.sort((a, b) => b.price - a.price || a.name.localeCompare(b.name));
+    default:
+      return items;
+  }
+}
+function renderGrid() {
+  const query = $('#search').value.trim().toLocaleLowerCase();
+  const matches = findMenuItems(menu, cat, query, refreshmentType, milkTeaSize);
+  sortMenuItems(matches, $('#sort').value);
+  $('#grid').innerHTML = matches.length
+    ? matches.map((m) => {
+      const size = / Milk Tea (16oz|22oz)$/i.exec(m.name);
+      const name = size ? m.name.slice(0, size.index) : m.name;
+      return `<button class="tile" data-id="${m.id}"><span>${esc(name)}</span>${size ? `<small class="variant">${esc(size[1].replace('oz', ' oz'))}</small>` : ''}<em>${peso(m.price)}</em></button>`;
+    }).join('')
+    : '<p class="empty">No menu items match. Try another search or category.</p>';
+}
+function renderCart() {
+  const box = $('#lines');
+  box.innerHTML = cart.items.length ? cart.items.map((i, k) => `
+    <div class="line"><div class="nm">${esc(i.name)}</div><div class="tot">${peso(i.price * i.qty)}</div>
+      <div class="qty"><button data-a="dec" data-k="${k}" aria-label="Less">−</button><span class="n">${i.qty}</span><button data-a="inc" data-k="${k}" aria-label="More">+</button></div>
+      <button class="lnk" data-a="note" data-k="${k}">${i.note ? 'Edit note' : 'Add note'}</button>
+      ${i.note ? `<div class="nt">${esc(i.note)}</div>` : ''}</div>`).join('')
+    : '<div class="empty">Tap a menu item to start an order.</div>';
+  $('#total').textContent = peso(subtotal());
+  const has = cart.items.length > 0;
+  $('#pay').disabled = !has; $('#hold').disabled = !has;
+  $('#void').hidden = !has && !cart.orderId;
+  $('#type').disabled = $('#table').disabled = !!cart.orderId;
+}
+function renderHeld() {
+  $('#held').innerHTML = '<b>Open orders:</b>' + (held.length ? held.map((o) =>
+    `<button class="chip ${o.id === cart.orderId ? 'on' : ''}" data-o="${o.id}" title="Reopen this unpaid order">#${o.id} ${esc(o.table_no || o.order_type.replace('_', '-'))} ${peso(o.subtotal - o.discount)}</button>`).join('') : '<span style="color:var(--mute)">none — no held orders</span>');
+}
+async function loadHeld() {
+  const all = await api('GET', '/orders');
+  held = all.filter((o) => ['open', 'preparing', 'served'].includes(o.status)).reverse();
+  renderHeld();
+}
+function resetCart() {
+  cart = { orderId: null, items: [] };
+  $('#table').value = ''; $('#type').value = 'dine_in';
+  renderCart(); renderHeld();
+}
+
+// Save the cart to the server (creates the order, or replaces the items of a held one)
+async function save() {
+  const items = cart.items.map((i) => ({ menu_item_id: i.menu_item_id, qty: i.qty, note: i.note || undefined }));
+  if (cart.orderId) await api('PUT', `/orders/${cart.orderId}/items`, { items });
+  else cart.orderId = (await api('POST', '/orders', { order_type: $('#type').value, table_no: $('#table').value, items })).id;
+  return cart.orderId;
+}
+
+$('#tabs').onclick = (e) => {
+  const b = e.target.closest('.tab');
+  if (b) { cat = b.dataset.c; renderTabs(); renderGrid(); }
+};
+$('#refreshment-tabs').onclick = (event) => {
+  const button = event.target.closest('.tab[data-type]');
+  if (!button) return;
+  refreshmentType = button.dataset.type;
+  renderTabs();
+  renderGrid();
+};
+$('#milk-tea-sizes').onclick = (event) => {
+  const button = event.target.closest('.size-tab');
+  if (!button) return;
+  milkTeaSize = button.dataset.size;
+  renderTabs();
+  renderGrid();
+};
+$('#value-meal-options').onclick = (event) => {
+  const button = event.target.closest('.tab[data-sauce]');
+  if (!button) return;
+  valueMealSauce = button.dataset.sauce;
+  renderTabs();
+};
+$('#search').oninput = renderGrid;
+$('#sort').onchange = renderGrid;
+$('#grid').onclick = (e) => {
+  const b = e.target.closest('.tile'); if (!b) return;
+  const m = menu.find((x) => x.id === +b.dataset.id);
+  const note = m.category === VALUE_MEALS_CATEGORY ? `Sauce: ${valueMealSauce}` : '';
+  const line = cart.items.find((i) => i.menu_item_id === m.id && (i.note || '') === note);
+  if (line) line.qty++; else cart.items.push({ menu_item_id: m.id, name: m.name, price: m.price, qty: 1, note: '' });
+  if (!line) cart.items[cart.items.length - 1].note = note;
+  renderCart();
+};
+$('#lines').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const k = +b.dataset.k, i = cart.items[k];
+  if (b.dataset.a === 'inc') i.qty++;
+  else if (b.dataset.a === 'dec') { if (--i.qty <= 0) cart.items.splice(k, 1); }
+  else if (b.dataset.a === 'note') { const n = prompt('Note for the kitchen (e.g. no ice, extra sauce):', i.note); if (n !== null) i.note = n.trim(); }
+  renderCart();
+};
+$('#held').onclick = async (e) => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  try {
+    const o = await api('GET', '/orders/' + b.dataset.o);
+    cart = { orderId: o.id, items: o.items.map((i) => ({ menu_item_id: i.menu_item_id, name: i.name, price: i.unit_price, qty: i.qty, note: i.note || '' })) };
+    $('#type').value = o.order_type; $('#table').value = o.table_no || '';
+    renderCart(); renderHeld();
+  } catch (err) { toast(err.message); }
+};
+$('#clear').onclick = () => { if (!cart.items.length || confirm('Clear this order from the screen? (A held order stays saved.)')) resetCart(); };
+$('#hold').onclick = async () => {
+  try { const id = await save(); toast(`Order #${id} held`); resetCart(); await loadHeld(); } catch (err) { toast(err.message); }
+};
+$('#void').onclick = async () => {
+  if (!cart.items.length && !cart.orderId) return;
+  $('#void-reason').value = '';
+  $('#void-error').textContent = '';
+  $('#void-description').textContent = cart.orderId
+    ? `Order #${cart.orderId} will be canceled. This action cannot be undone.`
+    : 'This unsaved order will be saved as canceled. This action cannot be undone.';
+  $('#void-modal').hidden = false;
+  $('#void-reason').focus();
+};
+function closeVoidDialog() {
+  $('#void-modal').hidden = true;
+}
+$('#void-cancel').onclick = closeVoidDialog;
+$('#void-modal').onclick = (event) => {
+  if (event.target === $('#void-modal')) closeVoidDialog();
+};
+$('#void-confirm').onclick = async () => {
+  const reason = $('#void-reason').value.trim();
+  if (!reason) {
+    $('#void-error').textContent = 'Enter a reason to void this order.';
+    $('#void-reason').focus();
+    return;
+  }
+  const button = $('#void-confirm');
+  button.disabled = true;
+  $('#void-cancel').disabled = true;
+  $('#void-error').textContent = '';
+  try {
+    const id = cart.items.length ? await save() : cart.orderId;
+    await api('POST', `/orders/${id}/void`, { reason });
+    closeVoidDialog();
+    toast(`Order #${id} voided`);
+    resetCart();
+    await loadHeld();
+  } catch (err) {
+    $('#void-error').textContent = err.message;
+  } finally {
+    button.disabled = false;
+    $('#void-cancel').disabled = false;
+  }
+};
+$('#void-reason').onkeydown = (event) => {
+  if (event.key === 'Enter') $('#void-confirm').click();
+};
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !$('#void-modal').hidden) closeVoidDialog();
+});
+
+// ----- Payment -----
+const due = () => subtotal();
+function refreshPay() {
+  $('#mtotal').textContent = peso(due());
+  $('#cashbox').hidden = method !== 'cash';
+  const tend = toCents($('#tend').value);
+  $('#change').textContent = tend >= due() && tend > 0 ? 'Change: ' + peso(tend - due()) : '';
+  $('#quick').innerHTML = [due(), 100, 200, 500, 1000].filter((v, i) => i === 0 || v * 100 > due())
+    .map((v, i) => `<button data-v="${i === 0 ? v : v * 100}">${i === 0 ? 'Exact' : '₱' + v}</button>`).join('');
+}
+$('#pay').onclick = () => { method = 'cash'; $('#tend').value = ''; $('#err').textContent = ''; setMethod(); $('#modal').hidden = false; };
+function setMethod() { document.querySelectorAll('#methods button').forEach((b) => b.classList.toggle('on', b.dataset.m === method)); refreshPay(); }
+$('#methods').onclick = (e) => { const b = e.target.closest('button'); if (b) { method = b.dataset.m; setMethod(); } };
+$('#quick').onclick = (e) => { const b = e.target.closest('button'); if (b) { $('#tend').value = (b.dataset.v / 100).toFixed(2); refreshPay(); } };
+$('#tend').oninput = refreshPay;
+$('#mcancel').onclick = () => { $('#modal').hidden = true; };
+function renderReceipt(order) {
+  const payment = order.payments[0] || { method: method, amount: order.total };
+  const paidAt = order.paid_at ? new Date(order.paid_at.replace(' ', 'T')).toLocaleString('en-PH') : new Date().toLocaleString('en-PH');
+  const orderType = order.order_type.replace('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+  const lines = order.items.map((item) => `<div class="receipt-row"><span>${esc(item.name)} × ${item.qty}</span><b>${peso(item.line_total)}</b></div>
+    ${item.note ? `<div class="receipt-subtitle">${esc(item.note)}</div>` : ''}`).join('');
+  const discount = order.discount > 0 ? `<div class="receipt-row"><span>Discount</span><b>-${peso(order.discount)}</b></div>` : '';
+  const cashRows = payment.method === 'cash'
+    ? `<div class="receipt-row"><span>Cash received</span><b>${peso(order.total + order.change)}</b></div>
+       <div class="receipt-row"><span>Change</span><b>${peso(order.change)}</b></div>`
+    : '';
+  $('#receipt-content').innerHTML = `<article class="receipt-paper">
+    <div class="receipt-center"><div class="receipt-brand">Yong's Food Hub</div><div class="receipt-subtitle">Sales receipt</div></div>
+    <hr class="receipt-rule">
+    <div class="receipt-row"><span>Order</span><b>#${order.id}</b></div>
+    <div class="receipt-row"><span>Date</span><span>${esc(paidAt)}</span></div>
+    <div class="receipt-row"><span>Type</span><span>${esc(orderType)}${order.table_no ? ' · ' + esc(order.table_no) : ''}</span></div>
+    <hr class="receipt-rule">
+    ${lines}
+    <hr class="receipt-rule">
+    <div class="receipt-row"><span>Subtotal</span><b>${peso(order.subtotal)}</b></div>
+    ${discount}
+    <div class="receipt-row receipt-total"><span>Total</span><b>${peso(order.total)}</b></div>
+    <div class="receipt-row"><span>Payment</span><b>${esc(payment.method.toUpperCase())}</b></div>
+    ${cashRows}
+    <hr class="receipt-rule">
+    <div class="receipt-center">Thank you. Please come again!</div>
+  </article>`;
+  $('#receipt-modal').hidden = false;
+  $('#receipt-close').focus();
+}
+$('#receipt-close').onclick = () => { $('#receipt-modal').hidden = true; };
+$('#receipt-modal').onclick = (event) => {
+  if (event.target === $('#receipt-modal')) $('#receipt-modal').hidden = true;
+};
+$('#receipt-print').onclick = () => window.print();
+$('#mok').onclick = async () => {
+  $('#err').textContent = '';
+  try {
+    const id = await save();
+    const body = { method };
+    if (method === 'cash') body.tendered = toCents($('#tend').value);
+    const r = await api('POST', `/orders/${id}/pay`, body);
+    $('#modal').hidden = true;
+    renderReceipt(r);
+    if (r.stock_warnings.length) setTimeout(() => alert('Low stock:\n' + r.stock_warnings.map((w) => `${w.name}: ${w.stock} ${w.unit} left`).join('\n')), 300);
+    resetCart(); await loadHeld();
+  } catch (err) { $('#err').textContent = err.message; }
+};
+
+setInterval(() => { $('#clock').textContent = new Date().toLocaleString('en-PH', { weekday: 'short', hour: 'numeric', minute: '2-digit' }); }, 1000);
+$('#out').onclick = async () => { await api('POST', '/logout'); location.href = '/'; };
+$('#pin').onclick = async () => {
+  const o = prompt('Current PIN:'); if (o === null) return;
+  const n = prompt('New PIN (4 to 8 digits):'); if (n === null) return;
+  try { await api('POST', '/me/pin', { old_pin: o, new_pin: n }); toast('PIN changed'); } catch (e) { toast(e.message); }
+};
+(async () => {
+  try {
+    const me = await api('GET', '/me'); $('#who').textContent = me.name; $('#dash').hidden = me.role !== 'owner';
+    menu = await api('GET', '/menu');
+    cats = [ALL_CATEGORIES, ...new Set(menu.map((m) => m.category))]; cat = ALL_CATEGORIES;
+    if (!cats.includes(REFRESHMENTS_CATEGORY)) throw new Error('Refreshments category is missing. Restart the server to apply the menu update.');
+    renderTabs(); renderGrid(); renderCart(); await loadHeld();
+  } catch (err) { $('#grid').innerHTML = `<p class="empty">Can't reach the server: ${esc(err.message)}</p>`; }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yong's Food Hub - Owner dashboard</title><link rel="icon" href="logo.png">
+<style>
+:root{--red:#c8102e;--yellow:#f5b301;--ink:#312c29;--mute:#746b65;--line:#e8e0d8;--bg:#f5f1ec;--panel:#fffdfa;--sidebar:#292522;--sidebar-text:#f1ebe5;--focus:var(--yellow);--shadow:0 5px 18px #38291e0b}
+*{box-sizing:border-box}
+html{font-size:calc(16px * var(--font-scale,1))}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif}
+body[data-theme="dark"]{--ink:#e1d9d1;--mute:#b1a69d;--line:#504943;--bg:#292624;--panel:#332f2c;--sidebar:#24211f;--sidebar-text:#e1d9d1;--shadow:0 5px 18px #100e0c33}
+button,input,select{font:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.app{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:230px minmax(0,1fr)}
+.sidebar{position:sticky;top:0;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:18px;padding:20px 13px;background:var(--sidebar);color:var(--sidebar-text)}
+.brand{display:flex;align-items:center;gap:10px;padding:0 6px}
+.brand img{width:42px;height:42px;border-radius:50%;background:#fff}
+.brand h1{font-size:1rem;line-height:1.2;margin:0}
+.brand small{color:#cfc8c1;font-size:.76rem}
+.owner{padding:0 8px;color:#d7d0ca;font-size:.9rem;overflow-wrap:anywhere}
+.nav{display:grid;gap:6px}
+.nav button,.side-link{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:0;border-radius:10px;background:transparent;color:var(--sidebar-text);text-align:left;text-decoration:none;cursor:pointer;transition:background .16s ease,transform .16s ease}
+.nav button:hover,.side-link:hover{background:#ffffff12}
+.nav button[aria-current="page"]{background:var(--red);font-weight:750}
+.nav-icon{width:1.4em;text-align:center;font-size:1.05em}
+.side-bottom{display:grid;gap:10px;margin-top:auto}
+.side-link{border:1px solid #6b6561;justify-content:center}
+.side-link.primary{min-height:50px;margin-bottom:12px;background:var(--red);border-color:var(--red);font-weight:750;font-size:1.05rem;box-shadow:0 4px 12px #0002}
+.side-link.primary:hover{background:#db1739;transform:translateY(-1px)}
+.side-link.quiet{width:auto;justify-self:center;padding:6px 12px;border-color:transparent;color:#cfc8c1;font-size:.82rem}
+.side-link.quiet:hover{background:#ffffff0d;color:#fff}
+.workspace{min-width:0;padding:24px clamp(14px,3vw,36px) 36px}
+.page-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 20px}
+.page-head h2{flex:1;margin:0;font-size:1.65rem}
+.page-head input[type=date]{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.view[hidden]{display:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-bottom:16px}
+.k{min-width:0;background:var(--panel);border-left:4px solid var(--red);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
+.k:first-child{border-left-color:var(--yellow)}
+.k span{color:var(--mute);display:block}
+.k b{font-size:1.8rem;display:block;overflow-wrap:anywhere}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+.panel h3{margin:0 0 12px}
+.r{display:grid;grid-template-columns:minmax(58px,75px) minmax(20px,1fr) auto;gap:10px;align-items:center;margin:8px 0}
+.r .t{height:14px;background:var(--bg);border-radius:7px;overflow:hidden}
+.r i{display:block;height:100%;background:var(--red)}
+.r b{font-variant-numeric:tabular-nums}
+.chart-panel{margin-bottom:16px}
+.chart-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.toggle-group{display:flex;gap:6px;flex-wrap:wrap}
+.toggle-btn{padding:8px 12px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font-weight:650;cursor:pointer}
+.toggle-btn[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+.chart-wrap{width:100%;overflow-x:auto}
+.trend-chart{display:block;width:100%;min-width:520px;height:auto}
+.trend-chart text{fill:var(--mute);font:12px "Segoe UI",system-ui,sans-serif}
+.chart-note{margin:10px 0 0;color:var(--mute);font-size:.9rem}
+.line-series{fill:none;stroke:var(--red);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.line-point{fill:var(--panel);stroke:var(--red);stroke-width:3}
+.product-profit{white-space:nowrap;font-weight:750}
+.profit-tools{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:12px 0}
+.profit-tools .field{flex:1 1 220px}
+.profit-tools .field input,.profit-tools .field select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.recipe-editor{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.recipe-editor[hidden]{display:none}
+.recipe-editor p{margin:0 0 10px;color:var(--mute)}
+.recipe-tools{display:grid;grid-template-columns:minmax(150px,1fr) minmax(100px,150px) auto;gap:8px;align-items:end}
+.recipe-tools select,.recipe-tools input{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.recipe-tools label{display:block;margin-bottom:5px;color:var(--mute);font-size:.9rem}
+.recipe-summary{font-weight:700}
+.l{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.l:last-child{border-bottom:0}
+.l > :first-child{min-width:0;overflow-wrap:anywhere}
+.none{color:var(--mute);margin:0}
+.warn{color:var(--red);font-weight:750}
+.actions{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.small-btn{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;transition:background .16s ease,border-color .16s ease,transform .16s ease}
+.small-btn:hover{border-color:var(--red);transform:translateY(-1px)}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));align-items:end;gap:10px}
+.field label{display:block;margin:0 0 5px;color:var(--mute);font-size:.9rem}
+.field input,.field select{width:100%;min-width:0;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.primary-btn{padding:10px 14px;border:0;border-radius:9px;background:var(--red);color:#fff;font-weight:750;cursor:pointer;transition:filter .16s ease,transform .16s ease}
+.primary-btn:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mute);font-size:.88rem}
+.stock-low{color:var(--red);font-weight:750}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.setting-row:last-child{border-bottom:0}
+.setting-row label{font-weight:700}
+.setting-row p{margin:4px 0 0;color:var(--mute);font-size:.9rem}
+.setting-row select{min-width:150px;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.notice{min-height:1.5em;margin:0 0 12px;color:var(--red);font-weight:650}
+@media(max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+  .sidebar{position:relative;height:auto;gap:10px;padding:10px 12px}
+  .brand img{width:36px;height:36px}
+  .owner{padding:0 4px}
+  .nav{display:flex;overflow-x:auto;padding-bottom:2px}
+  .nav button{width:auto;flex:0 0 auto;padding:9px 11px}
+  .nav-icon{width:auto}
+  .side-bottom{display:flex;flex-direction:column;align-items:stretch;margin-top:0}
+  .side-link{flex:none;padding:8px}
+  .side-link.primary{min-height:44px;margin:0 0 8px}
+  .side-link.quiet{align-self:center}
+  .workspace{padding:18px 12px 28px}
+}
+@media(max-width:480px){
+  .nav button{gap:6px;font-size:.9rem}
+  .page-head h2{flex-basis:100%;font-size:1.4rem}
+  .page-head input[type=date]{width:100%}
+  .panel{padding:12px}
+  .r{grid-template-columns:58px minmax(15px,1fr) auto;gap:7px;font-size:.9rem}
+  .setting-row{align-items:flex-start;flex-direction:column;gap:8px}
+  .setting-row select{width:100%}
+  .l{align-items:flex-start;flex-direction:column}
+  .actions{justify-content:flex-start}
+  th,td{padding:8px 6px;font-size:.9rem}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style></head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><img src="logo.png" alt=""><div><h1>Yong's Food Hub</h1><small>Owner dashboard</small></div></div>
+    <div class="owner" id="who"></div>
+    <nav class="nav" aria-label="Owner dashboard sections">
+      <button type="button" data-view="reports" aria-current="page"><span class="nav-icon" aria-hidden="true">▤</span>Reports</button>
+      <button type="button" data-view="staff"><span class="nav-icon" aria-hidden="true">♙</span>Staff</button>
+      <button type="button" data-view="catalog"><span class="nav-icon" aria-hidden="true">▣</span>Products</button>
+      <button type="button" data-view="inventory"><span class="nav-icon" aria-hidden="true">▦</span>Stock / Inventory</button>
+      <button type="button" data-view="settings"><span class="nav-icon" aria-hidden="true">⚙</span>Settings</button>
+    </nav>
+    <div class="side-bottom">
+      <a class="side-link primary" href="pos.html">Open POS</a>
+    </div>
+  </aside>
+  <main class="workspace">
+    <p class="notice" id="notice" role="status" aria-live="polite"></p>
+    <section class="view" id="view-reports" aria-labelledby="reports-title">
+      <div class="page-head"><h2 id="reports-title">Sales reports</h2><label for="date">Date in period</label><input type="date" id="date" aria-label="Date in period"></div>
+      <div class="cards" id="cards"></div>
+      <section class="panel chart-panel" aria-labelledby="trend-title">
+        <div class="page-head"><h3 id="trend-title">Sales and profit trend</h3></div>
+        <div class="chart-controls">
+          <div class="toggle-group" id="period-controls" aria-label="Chart duration">
+            <button type="button" class="toggle-btn" data-period="day" aria-pressed="false">Day</button>
+            <button type="button" class="toggle-btn" data-period="week" aria-pressed="true">Week</button>
+            <button type="button" class="toggle-btn" data-period="month" aria-pressed="false">Month</button>
+            <button type="button" class="toggle-btn" data-period="year" aria-pressed="false">Year</button>
+          </div>
+          <div class="toggle-group" id="metric-controls" aria-label="Chart metric">
+            <button type="button" class="toggle-btn" data-metric="net_sales" aria-pressed="true">Net sales</button>
+            <button type="button" class="toggle-btn" data-metric="estimated_profit" aria-pressed="false">Net profit</button>
+          </div>
+          <div class="toggle-group" id="chart-style-controls" aria-label="Chart style">
+            <button type="button" class="toggle-btn" data-chart-style="line" aria-pressed="true">Line graph</button>
+            <button type="button" class="toggle-btn" data-chart-style="bar" aria-pressed="false">Bar graph</button>
+          </div>
+        </div>
+        <div id="trend-chart" class="chart-wrap" aria-live="polite"></div>
+        <p class="chart-note" id="trend-note">Net sales are paid sales after discounts. Profit subtracts per-product raw material costs; it excludes labor, rent, utilities, and other operating costs.</p>
+      </section>
+      <div class="cols">
+        <section class="panel"><h3>Sales by hour</h3><div id="hours"></div></section>
+        <section class="panel"><h3>Last 7 days</h3><div id="days"></div></section>
+        <section class="panel"><h3>Top sellers</h3><div id="top"></div></section>
+        <section class="panel"><h3>Payment methods</h3><div id="methods"></div></section>
+        <section class="panel"><h3>Low stock</h3><div id="low"></div></section>
+      </div>
+    </section>
+    <section class="view" id="view-staff" aria-labelledby="staff-title" hidden>
+      <div class="page-head"><h2 id="staff-title">Staff management</h2></div>
+      <section class="panel">
+        <h3>Staff accounts</h3><div id="staff"></div>
+      </section>
+      <section class="panel" style="margin-top:16px">
+        <h3>Add cashier</h3>
+        <form id="add-staff-form" class="form-grid">
+          <div class="field"><label for="nn">Cashier name</label><input type="text" id="nn" required></div>
+          <div class="field"><label for="np">PIN (4-8 digits)</label><input type="password" id="np" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" required></div>
+          <button class="primary-btn" type="submit">Add cashier</button>
+        </form>
+      </section>
+    </section>
+    <section class="view" id="view-inventory" aria-labelledby="inventory-title" hidden>
+      <div class="page-head"><h2 id="inventory-title">Stock / Inventory</h2><button class="small-btn" id="refresh-inventory" type="button">Refresh</button></div>
+      <section class="panel">
+        <h3>Ingredients</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Ingredient</th><th>On hand</th><th>Reorder at</th><th>Cost / unit</th><th>Actions</th></tr></thead>
+          <tbody id="ingredients"></tbody>
+        </table></div>
+      </section>
+      <section class="panel" style="margin-top:16px">
+        <h3>Add ingredient</h3>
+        <form id="add-ingredient-form" class="form-grid">
+          <div class="field"><label for="ingredient-name">Name</label><input id="ingredient-name" required></div>
+          <div class="field"><label for="ingredient-unit">Unit (g, ml, pc)</label><input id="ingredient-unit" required></div>
+          <div class="field"><label for="ingredient-stock">Opening stock</label><input id="ingredient-stock" type="number" min="0" step="any" value="0" required></div>
+          <div class="field"><label for="ingredient-reorder">Reorder level</label><input id="ingredient-reorder" type="number" min="0" step="any" value="0" required></div>
+          <div class="field"><label for="ingredient-cost">Cost per unit (₱)</label><input id="ingredient-cost" type="number" min="0" step="0.01" value="0" required></div>
+          <button class="primary-btn" type="submit">Add ingredient</button>
+        </form>
+      </section>
+    </section>
+    <section class="view" id="view-catalog" aria-labelledby="catalog-title" hidden>
+      <div class="page-head"><h2 id="catalog-title">Products</h2><button class="small-btn" id="refresh-catalog" type="button">Refresh</button></div>
+      <section class="panel">
+        <h3 id="product-form-title">Add product</h3>
+        <form id="product-form" class="form-grid">
+          <div class="field"><label for="product-name">Product name</label><input id="product-name" required></div>
+          <div class="field"><label for="product-price">Selling price (₱)</label><input id="product-price" type="number" min="0" step="0.01" required></div>
+          <div class="field"><label for="product-cost">Raw material cost / serving (₱)</label><input id="product-cost" type="number" min="0" step="0.01" placeholder="Use recipe cost"></div>
+          <div class="field"><label for="product-category">Category</label><select id="product-category" required></select></div>
+          <button class="primary-btn" id="product-submit" type="submit">Add product</button>
+          <button class="small-btn" id="product-cancel" type="button" hidden>Cancel edit</button>
+        </form>
+        <div class="recipe-editor" id="recipe-editor">
+          <h3>Raw materials per serving</h3>
+          <p>Add each inventory ingredient and the amount used for one serving. Update ingredient prices in Stock / Inventory.</p>
+          <div class="recipe-tools">
+            <div><label for="recipe-ingredient">Ingredient</label><select id="recipe-ingredient"></select></div>
+            <div><label for="recipe-qty">Quantity per serving</label><input id="recipe-qty" type="number" min="0.000001" step="any" value="1"></div>
+            <button class="small-btn" id="recipe-add" type="button">Add ingredient</button>
+          </div>
+          <div class="table-wrap" style="margin-top:12px"><table>
+            <thead><tr><th>Ingredient</th><th>Quantity / serving</th><th>Cost / serving</th><th>Action</th></tr></thead>
+            <tbody id="recipe-lines"></tbody>
+          </table></div>
+          <div class="recipe-summary" id="recipe-summary" aria-live="polite"></div>
+        </div>
+      </section>
+      <section class="panel" style="margin-top:16px">
+        <h3>Menu categories</h3>
+        <form id="category-form" class="form-grid">
+          <div class="field"><label for="category-name">New category name</label><input id="category-name" required></div>
+          <button class="primary-btn" type="submit">Add category</button>
+        </form>
+      </section>
+      <section class="panel" style="margin-top:16px">
+        <h3>Products and profit per serving</h3>
+        <p class="chart-note">Profit is selling price minus raw material cost. If no manual cost is set, the recipe cost is used. Profit excludes labor and other operating expenses.</p>
+        <div class="profit-tools">
+          <div class="field"><label for="product-search">Search products</label><input id="product-search" type="search" placeholder="Search by product or category"></div>
+          <div class="field"><label for="product-sort">Sort products by</label><select id="product-sort">
+            <option value="name-asc">Name: A to Z</option>
+            <option value="name-desc">Name: Z to A</option>
+            <option value="cost-asc">Raw material cost: low to high</option>
+            <option value="cost-desc">Raw material cost: high to low</option>
+            <option value="price-asc">Selling price: low to high</option>
+            <option value="price-desc">Selling price: high to low</option>
+            <option value="profit-asc">Profit: low to high</option>
+            <option value="profit-desc">Profit: high to low</option>
+          </select></div>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Product</th><th>Category</th><th>Raw material cost / serving</th><th>Selling price</th><th>Profit / serving</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="products"></tbody>
+        </table></div>
+      </section>
+    </section>
+    <section class="view" id="view-settings" aria-labelledby="settings-title" hidden>
+      <div class="page-head"><h2 id="settings-title">Settings</h2></div>
+      <section class="panel">
+        <div class="setting-row"><div><label for="theme">Color theme</label><p>Choose a light or dark dashboard appearance.</p></div>
+          <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></div>
+        <div class="setting-row"><div><label for="font-size">Font size</label><p>Adjust the dashboard text size for readability.</p></div>
+          <select id="font-size"><option value="small">Small</option><option value="standard">Standard</option><option value="large">Large</option></select></div>
+        <div class="setting-row"><div><label for="change-pin">Account security</label><p>Update your owner sign-in PIN.</p></div>
+          <button class="small-btn" id="change-pin" type="button">Change PIN</button></div>
+        <div class="setting-row"><div><label>Account session</label><p>Log out or return to the account chooser to switch users.</p></div>
+          <div class="actions"><button class="small-btn" id="switch-account" type="button">Switch account</button>
+            <button class="small-btn" id="out" type="button">Log out</button></div></div>
+      </section>
+    </section>
+  </main>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const peso = (c) => '₱' + (c / 100).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const COST_TO_CENTAVOS = 100;
+let catalog = [], categories = [], ingredients = [], productRecipe = [], editingProductId = null;
+let reportPeriod = 'week', reportMetric = 'net_sales', reportChartStyle = 'line';
+async function api(method, path, body) {
+  const r = await fetch('/api' + path, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json();
+  if (r.status === 401) { location.href = '/'; throw new Error(d.error); }
+  if (!r.ok) throw new Error(d.error || 'Something went wrong');
+  return d;
+}
+function notify(message) { $('#notice').textContent = message; }
+const bars = (rows, label, val, text) => {
+  const max = Math.max(1, ...rows.map(val));
+  return rows.length ? rows.map((r) => `<div class="r"><span>${esc(label(r))}</span><div class="t"><i style="width:${Math.round(val(r) / max * 100)}%"></i></div><b>${text(r)}</b></div>`).join('') : '<p class="none">No sales yet.</p>';
+};
+const hr = (h) => (h % 12 || 12) + (h < 12 ? ' am' : ' pm');
+
+function periodBuckets(trend) {
+  const anchor = new Date(`${trend.date}T12:00:00`);
+  let dates = [];
+  if (trend.period === 'day') return Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, '0'));
+  if (trend.period === 'year') return Array.from({ length: 12 }, (_, month) =>
+    `${anchor.getFullYear()}-${String(month + 1).padStart(2, '0')}`);
+  let start = new Date(`${trend.start}T12:00:00`);
+  while (start <= new Date(`${trend.end}T12:00:00`)) {
+    dates.push(start.toISOString().slice(0, 10));
+    start.setDate(start.getDate() + 1);
+  }
+  if (trend.period === 'week' && dates.length < 7) {
+    dates = Array.from({ length: 7 }, (_, offset) => {
+      const day = new Date(anchor);
+      day.setDate(day.getDate() - 6 + offset);
+      return day.toISOString().slice(0, 10);
+    });
+  }
+  return dates;
+}
+function bucketLabel(bucket, period, index, length) {
+  if (period === 'day') return index % 3 === 0 ? `${Number(bucket)}:00` : '';
+  const date = new Date(`${bucket}T12:00:00`);
+  if (period === 'year') return date.toLocaleDateString('en-PH', { month: 'short' });
+  if (period === 'month' && index % 5 !== 0 && index !== length - 1) return '';
+  return date.toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
+}
+function renderTrendChart(trend) {
+  const valuesByBucket = new Map(trend.buckets.map((row) => [row.bucket, row]));
+  const buckets = periodBuckets(trend);
+  const values = buckets.map((bucket) => {
+    const row = valuesByBucket.get(bucket);
+    return { bucket, row, value: row ? row[reportMetric] : 0 };
+  });
+  const available = values.filter((point) => point.value !== null).map((point) => point.value || 0);
+  if (reportMetric === 'estimated_profit' && !available.length) {
+    $('#trend-chart').innerHTML = '<p class="none">Net profit is unavailable until sales have complete recipe costs.</p>';
+    return;
+  }
+  const maxValue = Math.max(0, ...available);
+  const minValue = Math.min(0, ...available);
+  const span = Math.max(1, maxValue - minValue);
+  const width = 760, height = 300, left = 78, right = 18, top = 18, bottom = 48;
+  const plotWidth = width - left - right, plotHeight = height - top - bottom;
+  const slot = plotWidth / values.length;
+  const xAt = (index) => left + slot * (index + 0.5);
+  const yAt = (value) => top + (maxValue - value) / span * plotHeight;
+  const axis = Array.from({ length: 5 }, (_, index) => {
+    const value = maxValue - span * index / 4;
+    const y = top + plotHeight * index / 4;
+    return `<g><line x1="${left}" y1="${y}" x2="${width - right}" y2="${y}" stroke="var(--line)"/>
+      <text x="${left - 8}" y="${y + 4}" text-anchor="end">${esc(peso(Math.round(value)))}</text></g>`;
+  }).join('');
+  const lineSegments = [];
+  let segment = [];
+  values.forEach((point, index) => {
+    if (point.value === null) {
+      if (segment.length) lineSegments.push(segment);
+      segment = [];
+    } else segment.push({ ...point, index });
+  });
+  if (segment.length) lineSegments.push(segment);
+  const series = reportChartStyle === 'bar'
+    ? values.map((point, index) => {
+      if (point.value === null) return '';
+      const x = left + slot * index + slot * 0.16;
+      const valueY = yAt(point.value);
+      const zeroY = yAt(0);
+      const barHeight = Math.max(1, Math.abs(zeroY - valueY));
+      return `<rect x="${x}" y="${Math.min(valueY, zeroY)}" width="${slot * 0.68}" height="${barHeight}" rx="2" fill="var(--red)">
+        <title>${esc(point.bucket)}: ${esc(peso(point.value))}</title></rect>`;
+    }).join('')
+    : lineSegments.map((points) => {
+      const coordinates = points.map((point) => `${xAt(point.index)},${yAt(point.value || 0)}`).join(' ');
+      const line = points.length > 1 ? `<polyline class="line-series" points="${coordinates}"/>` : '';
+      const dots = points.map((point) => {
+        const x = xAt(point.index), y = yAt(point.value || 0);
+        const title = `${point.bucket}: ${peso(point.value || 0)}`;
+        return `<circle class="line-point" cx="${x}" cy="${y}" r="4"><title>${esc(title)}</title></circle>`;
+      }).join('');
+      return line + dots;
+    }).join('');
+  const labelsSvg = values.map((point, index) => {
+    const x = xAt(index);
+    const label = bucketLabel(point.bucket, trend.period, index, values.length);
+    return `<text x="${x}" y="${height - 16}" text-anchor="middle">${esc(label)}</text>`;
+  }).join('');
+  const periodLabel = trend.period === 'year'
+    ? new Date(`${trend.date}T12:00:00`).getFullYear()
+    : `${trend.start} to ${trend.end}`;
+  const chartName = reportChartStyle === 'bar' ? 'bar graph' : 'line graph';
+  $('#trend-chart').innerHTML = `<svg class="trend-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(reportMetric === 'net_sales' ? 'Net sales' : 'Net profit')} ${chartName}, ${esc(periodLabel)}">
+    ${axis}${minValue < 0 ? `<line x1="${left}" y1="${yAt(0)}" x2="${width - right}" y2="${yAt(0)}" stroke="var(--mute)"/>` : ''}${series}${labelsSvg}
+  </svg>`;
+}
+async function loadReports() {
+  const date = encodeURIComponent($('#date').value);
+  const [d, trend] = await Promise.all([
+    api('GET', '/reports/summary?date=' + date),
+    api('GET', `/reports/trend?period=${reportPeriod}&date=${date}`),
+  ]);
+  const profitValue = trend.estimated_profit === null ? 'Product costs needed' : peso(trend.estimated_profit);
+  $('#cards').innerHTML = [
+    ['Net sales', peso(trend.net_sales)],
+    ['Net profit', profitValue],
+    ['Raw material cost', peso(trend.ingredient_cost)],
+    ['Orders paid', trend.orders],
+  ]
+    .map(([a, b]) => `<div class="k"><span>${a}</span><b>${b}</b></div>`).join('');
+  const missingCosts = trend.uncosted_items
+    ? `Profit is incomplete: ${trend.uncosted_items} sold item(s), representing ${peso(trend.uncosted_sales)} in sales, have no raw material cost. Set product costs in the Products tab before sale; older orders without cost snapshots cannot be backfilled automatically.`
+    : 'Profit subtracts per-product raw material costs from net sales. It excludes labor, rent, utilities, and other operating costs.';
+  $('#trend-note').textContent = `Net sales are paid sales after discounts. ${missingCosts}`;
+  renderTrendChart(trend);
+  $('#hours').innerHTML = bars(d.by_hour, (r) => hr(r.hour), (r) => r.revenue, (r) => peso(r.revenue));
+  $('#days').innerHTML = bars(d.last_7_days, (r) => new Date(r.day + 'T00:00').toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }), (r) => r.revenue, (r) => peso(r.revenue));
+  $('#top').innerHTML = d.top_items.length ? d.top_items.map((i) => `<div class="l"><span>${esc(i.name)}</span><b>${i.qty} sold · ${peso(i.revenue)}</b></div>`).join('') : '<p class="none">No sales yet.</p>';
+  $('#methods').innerHTML = d.by_method.length ? d.by_method.map((m) => `<div class="l"><span>${esc(m.method)} (${m.orders})</span><b>${peso(m.amount)}</b></div>`).join('') : '<p class="none">No payments yet.</p>';
+  $('#methods').innerHTML += d.discounts ? `<div class="l"><span>Discounts given</span><b>${peso(d.discounts)}</b></div>` : '';
+  $('#low').innerHTML = d.low_stock.length ? d.low_stock.map((i) => `<div class="l"><span>${esc(i.name)}</span><b class="warn">${i.stock} ${esc(i.unit)} left</b></div>`).join('')
+    : '<p class="none">Nothing running low. (Stock tracking starts once dishes have recipes.)</p>';
+}
+async function loadStaff() {
+  const users = await api('GET', '/users');
+  $('#staff').innerHTML = users.length ? users.map((u) => `<div class="l"><span>${esc(u.name)} <small>${esc(u.role)}${u.active ? '' : ' (off)'}</small></span>
+    <span class="actions"><button class="small-btn" data-a="pin" data-id="${u.id}" type="button">Reset PIN</button> <button class="small-btn" data-a="act" data-id="${u.id}" data-on="${u.active ? 0 : 1}" type="button">${u.active ? 'Turn off' : 'Turn on'}</button></span></div>`).join('')
+    : '<p class="none">No staff accounts yet.</p>';
+}
+async function loadInventory() {
+  const ingredients = await api('GET', '/ingredients');
+  $('#ingredients').innerHTML = ingredients.length ? ingredients.map((i) => `<tr>
+    <td>${esc(i.name)}</td><td class="${i.stock <= i.reorder_level ? 'stock-low' : ''}">${i.stock} ${esc(i.unit)}</td>
+    <td>${i.reorder_level} ${esc(i.unit)}</td><td>${peso(i.cost_per_unit)}</td>
+    <td><div class="actions"><button class="small-btn" type="button" data-a="restock" data-id="${i.id}">Restock</button>
+      <button class="small-btn" type="button" data-a="adjust" data-id="${i.id}">Adjust</button>
+      <button class="small-btn" type="button" data-a="edit" data-id="${i.id}">Edit</button></div></td>
+    </tr>`).join('') : '<tr><td colspan="5" class="none">No ingredients added yet.</td></tr>';
+}
+async function loadCatalog() {
+  [catalog, categories, ingredients] = await Promise.all([
+    api('GET', '/menu/all'), api('GET', '/categories'), api('GET', '/ingredients/all'),
+  ]);
+  $('#product-category').innerHTML = categories.map((category) =>
+    `<option value="${category.id}">${esc(category.name)}</option>`
+  ).join('');
+  $('#recipe-ingredient').innerHTML = ingredients.filter((ingredient) => ingredient.active).map((ingredient) =>
+    `<option value="${ingredient.id}">${esc(ingredient.name)} (${esc(ingredient.unit)} · ${peso(ingredient.cost_per_unit)}/unit)</option>`
+  ).join('');
+  const activeIngredients = ingredients.filter((ingredient) => ingredient.active);
+  $('#recipe-add').disabled = activeIngredients.length === 0;
+  $('#recipe-ingredient').disabled = activeIngredients.length === 0;
+  if (!activeIngredients.length) $('#recipe-summary').textContent = 'Add active raw materials in Stock / Inventory before creating product recipes.';
+  renderCatalog();
+  if (editingProductId && !catalog.some((product) => product.id === editingProductId)) resetProductForm();
+}
+function renderCatalog() {
+  const query = $('#product-search').value.trim().toLocaleLowerCase();
+  const comparators = {
+    'name-asc': (a, b) => a.name.localeCompare(b.name),
+    'name-desc': (a, b) => b.name.localeCompare(a.name),
+    'cost-asc': (a, b) => (a.raw_material_cost ?? Infinity) - (b.raw_material_cost ?? Infinity),
+    'cost-desc': (a, b) => (b.raw_material_cost ?? -Infinity) - (a.raw_material_cost ?? -Infinity),
+    'price-asc': (a, b) => a.price - b.price,
+    'price-desc': (a, b) => b.price - a.price,
+    'profit-asc': (a, b) => (a.margin ?? Infinity) - (b.margin ?? Infinity),
+    'profit-desc': (a, b) => (b.margin ?? -Infinity) - (a.margin ?? -Infinity),
+  };
+  const matches = catalog.filter((product) =>
+    `${product.name} ${product.category}`.toLocaleLowerCase().includes(query)
+  );
+  matches.sort(comparators[$('#product-sort').value] || comparators['name-asc']);
+  $('#products').innerHTML = matches.length ? matches.map((product) => `<tr>
+    <td>${esc(product.name)}</td><td>${esc(product.category)}</td>
+    <td>${product.raw_material_cost === null ? 'Cost needed' : peso(product.raw_material_cost)}</td>
+    <td>${peso(product.price)}</td>
+    <td class="product-profit">${product.margin === null ? '—' : peso(product.margin)}</td>
+    <td>${product.active ? 'Active' : 'Archived'}</td>
+    <td><div class="actions"><button class="small-btn" type="button" data-a="edit" data-id="${product.id}">Edit</button>
+      <button class="small-btn" type="button" data-a="${product.active ? 'archive' : 'restore'}" data-id="${product.id}">${product.active ? 'Archive' : 'Restore'}</button></div></td>
+    </tr>`).join('') : `<tr><td colspan="7" class="none">${query ? 'No products match your search.' : 'No products added yet.'}</td></tr>`;
+}
+$('#product-search').oninput = renderCatalog;
+$('#product-sort').onchange = renderCatalog;
+function resetProductForm() {
+  editingProductId = null;
+  productRecipe = [];
+  $('#product-form').reset();
+  $('#product-form-title').textContent = 'Add product';
+  $('#product-submit').textContent = 'Add product';
+  $('#product-cancel').hidden = true;
+  $('#recipe-editor').hidden = false;
+  renderRecipe();
+}
+function renderRecipe() {
+  const rows = productRecipe.map((entry, index) => {
+    const ingredient = ingredients.find((item) => item.id === entry.ingredient_id);
+    if (!ingredient) return '';
+    return `<tr>
+      <td>${esc(ingredient.name)} (${esc(ingredient.unit)})${ingredient.active ? '' : ' · inactive'}</td>
+      <td><input type="number" min="0.000001" step="any" value="${entry.qty}" data-recipe-qty="${index}" aria-label="Quantity of ${esc(ingredient.name)} per serving"></td>
+      <td>${peso(Math.round(entry.qty * ingredient.cost_per_unit))}</td>
+      <td><button class="small-btn" type="button" data-recipe-remove="${index}">Remove</button></td>
+    </tr>`;
+  }).join('');
+  $('#recipe-lines').innerHTML = rows || `<tr><td colspan="4" class="none">No raw materials in this recipe yet.</td></tr>`;
+  const cost = productRecipe.reduce((sum, entry) => {
+    const ingredient = ingredients.find((item) => item.id === entry.ingredient_id);
+    return sum + (ingredient ? entry.qty * ingredient.cost_per_unit : 0);
+  }, 0);
+  const price = Math.round(Number($('#product-price').value || 0) * COST_TO_CENTAVOS);
+  const manualCostValue = $('#product-cost').value.trim();
+  const manualCost = manualCostValue === '' ? null : Number(manualCostValue);
+  const hasValidManualCost = manualCost !== null && Number.isFinite(manualCost) && manualCost >= 0;
+  const effectiveCost = hasValidManualCost ? Math.round(manualCost * COST_TO_CENTAVOS) : Math.round(cost);
+  const costLabel = manualCostValue && !hasValidManualCost
+    ? 'Enter a valid cost'
+    : hasValidManualCost ? `${peso(effectiveCost)} (manual)` : `${peso(effectiveCost)} (recipe)`;
+  $('#recipe-summary').textContent = `Raw material cost per serving: ${costLabel}${price && (!manualCostValue || hasValidManualCost) ? ` · Profit before other expenses: ${peso(price - effectiveCost)} per serving` : ''}`;
+}
+$('#recipe-add').onclick = () => {
+  const ingredientId = Number($('#recipe-ingredient').value);
+  const qty = Number($('#recipe-qty').value);
+  if (!ingredientId || !Number.isFinite(qty) || qty <= 0) {
+    notify('Choose an ingredient and enter a quantity greater than zero.');
+    return;
+  }
+  if (productRecipe.some((entry) => entry.ingredient_id === ingredientId)) {
+    notify('That ingredient is already in this recipe.');
+    return;
+  }
+  productRecipe.push({ ingredient_id: ingredientId, qty });
+  notify('');
+  renderRecipe();
+};
+$('#recipe-lines').onchange = (event) => {
+  const input = event.target.closest('input[data-recipe-qty]');
+  if (!input) return;
+  const qty = Number(input.value);
+  if (!Number.isFinite(qty) || qty <= 0) return;
+  productRecipe[Number(input.dataset.recipeQty)].qty = qty;
+  renderRecipe();
+};
+$('#recipe-lines').onclick = (event) => {
+  const button = event.target.closest('button[data-recipe-remove]');
+  if (!button) return;
+  productRecipe.splice(Number(button.dataset.recipeRemove), 1);
+  renderRecipe();
+};
+$('#product-price').oninput = renderRecipe;
+$('#product-cost').oninput = renderRecipe;
+
+const FONT_SCALES = { small: '0.9', standard: '1', large: '1.15' };
+function applySettings(settings) {
+  document.body.dataset.theme = settings.theme;
+  document.documentElement.style.setProperty('--font-scale', FONT_SCALES[settings.fontSize]);
+  $('#theme').value = settings.theme;
+  $('#font-size').value = settings.fontSize;
+}
+function saveSettings() {
+  const settings = { theme: $('#theme').value, fontSize: $('#font-size').value };
+  try {
+    localStorage.setItem('resto-dashboard-settings', JSON.stringify(settings));
+    applySettings(settings);
+    notify('Settings saved on this device.');
+  } catch (error) {
+    notify('Could not save settings in this browser. ' + error.message);
+  }
+}
+function loadSettings() {
+  let settings = { theme: 'light', fontSize: 'standard' };
+  try {
+    const saved = JSON.parse(localStorage.getItem('resto-dashboard-settings') || '{}');
+    if (saved.theme === 'dark' || saved.theme === 'light') settings.theme = saved.theme;
+    if (Object.hasOwn(FONT_SCALES, saved.fontSize)) settings.fontSize = saved.fontSize;
+  } catch (error) {
+    notify('Could not load saved settings. ' + error.message);
+  }
+  applySettings(settings);
+}
+
+async function showView(name) {
+  document.querySelectorAll('.nav button').forEach((button) => {
+    if (button.dataset.view === name) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('.view').forEach((view) => { view.hidden = view.id !== 'view-' + name; });
+  notify('');
+  try {
+    if (name === 'reports') {
+      await loadReports();
+    }
+    if (name === 'staff') await loadStaff();
+    if (name === 'inventory') await loadInventory();
+    if (name === 'catalog') await loadCatalog();
+  } catch (error) { notify(error.message); }
+}
+
+document.querySelector('.nav').onclick = (event) => {
+  const button = event.target.closest('button[data-view]');
+  if (button) showView(button.dataset.view);
+};
+$('#date').value = new Date().toLocaleDateString('en-CA');
+$('#date').onchange = () => loadReports().catch((error) => notify(error.message));
+$('#period-controls').onclick = (event) => {
+  const button = event.target.closest('button[data-period]');
+  if (!button) return;
+  reportPeriod = button.dataset.period;
+  document.querySelectorAll('#period-controls button').forEach((item) =>
+    item.setAttribute('aria-pressed', String(item === button))
+  );
+  loadReports().catch((error) => notify(error.message));
+};
+$('#metric-controls').onclick = (event) => {
+  const button = event.target.closest('button[data-metric]');
+  if (!button) return;
+  reportMetric = button.dataset.metric;
+  document.querySelectorAll('#metric-controls button').forEach((item) =>
+    item.setAttribute('aria-pressed', String(item === button))
+  );
+  loadReports().catch((error) => notify(error.message));
+};
+$('#chart-style-controls').onclick = (event) => {
+  const button = event.target.closest('button[data-chart-style]');
+  if (!button) return;
+  reportChartStyle = button.dataset.chartStyle;
+  document.querySelectorAll('#chart-style-controls button').forEach((item) =>
+    item.setAttribute('aria-pressed', String(item === button))
+  );
+  loadReports().catch((error) => notify(error.message));
+};
+$('#theme').onchange = saveSettings;
+$('#font-size').onchange = saveSettings;
+async function endSession() {
+  try { await api('POST', '/logout'); location.href = '/'; }
+  catch (error) { notify(error.message); }
+}
+$('#out').onclick = endSession;
+$('#switch-account').onclick = endSession;
+$('#add-staff-form').onsubmit = async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  try {
+    await api('POST', '/users', { name: $('#nn').value, role: 'cashier', pin: $('#np').value });
+    form.reset();
+    notify('Cashier account added.');
+    await loadStaff();
+  } catch (error) { notify(error.message); }
+};
+$('#product-form').onsubmit = async (event) => {
+  event.preventDefault();
+  const costValue = $('#product-cost').value.trim();
+  const rawMaterialCost = costValue === '' ? null : Number(costValue);
+  if (rawMaterialCost !== null && (!Number.isFinite(rawMaterialCost) || rawMaterialCost < 0)) {
+    notify('Raw material cost must be zero or greater.');
+    return;
+  }
+  const body = {
+    name: $('#product-name').value.trim(),
+    price: Math.round(Number($('#product-price').value) * COST_TO_CENTAVOS),
+    raw_material_cost: rawMaterialCost === null ? null : Math.round(rawMaterialCost * COST_TO_CENTAVOS),
+    category_id: Number($('#product-category').value),
+    recipe: productRecipe.map(({ ingredient_id, qty }) => ({ ingredient_id, qty })),
+  };
+  try {
+    const wasEditing = editingProductId !== null;
+    if (wasEditing) await api('PUT', `/menu/${editingProductId}`, body);
+    else await api('POST', '/menu', body);
+    resetProductForm();
+    notify(wasEditing ? 'Product updated.' : 'Product added.');
+    await loadCatalog();
+  } catch (error) { notify(error.message); }
+};
+$('#product-cancel').onclick = resetProductForm;
+$('#products').onclick = async (event) => {
+  const button = event.target.closest('button[data-a]');
+  if (!button) return;
+  const product = catalog.find((item) => item.id === Number(button.dataset.id));
+  if (!product) return;
+  try {
+    if (button.dataset.a === 'edit') {
+      const recipe = await api('GET', `/menu/${product.id}/recipe`);
+      editingProductId = product.id;
+      productRecipe = recipe.map((item) => ({ ingredient_id: item.ingredient_id, qty: item.qty }));
+      $('#product-name').value = product.name;
+      $('#product-price').value = (product.price / COST_TO_CENTAVOS).toFixed(2);
+      $('#product-cost').value = product.configured_raw_material_cost === null
+        ? '' : (product.configured_raw_material_cost / COST_TO_CENTAVOS).toFixed(2);
+      $('#product-category').value = String(product.category_id);
+      $('#product-form-title').textContent = `Edit ${product.name}`;
+      $('#product-submit').textContent = 'Save changes';
+      $('#product-cancel').hidden = false;
+      $('#recipe-editor').hidden = false;
+      renderRecipe();
+      $('#product-name').focus();
+      return;
+    }
+    const active = button.dataset.a === 'restore';
+    if (!active && !confirm(`Archive "${product.name}"? It will no longer appear in the POS, and past orders will be preserved.`)) return;
+    if (active) await api('PUT', `/menu/${product.id}`, { active: true });
+    else await api('DELETE', `/menu/${product.id}`);
+    notify(active ? 'Product restored.' : 'Product archived.');
+    await loadCatalog();
+  } catch (error) { notify(error.message); }
+};
+$('#category-form').onsubmit = async (event) => {
+  event.preventDefault();
+  try {
+    await api('POST', '/categories', { name: $('#category-name').value.trim() });
+    event.currentTarget.reset();
+    notify('Category added.');
+    await loadCatalog();
+  } catch (error) { notify(error.message); }
+};
+$('#refresh-catalog').onclick = () => loadCatalog().then(() => notify('Catalog refreshed.')).catch((error) => notify(error.message));
+$('#staff').onclick = async (event) => {
+  const button = event.target.closest('button[data-a]');
+  if (!button) return;
+  try {
+    if (button.dataset.a === 'pin') {
+      const pin = prompt('New PIN (4 to 8 digits):');
+      if (pin === null) return;
+      await api('PUT', '/users/' + button.dataset.id, { pin });
+      notify('PIN updated.');
+    } else {
+      await api('PUT', '/users/' + button.dataset.id, { active: button.dataset.on === '1' });
+      notify('Staff account updated.');
+    }
+    await loadStaff();
+  } catch (error) { notify(error.message); }
+};
+$('#add-ingredient-form').onsubmit = async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  try {
+    await api('POST', '/ingredients', {
+      name: $('#ingredient-name').value,
+      unit: $('#ingredient-unit').value,
+      stock: Number($('#ingredient-stock').value),
+      reorder_level: Number($('#ingredient-reorder').value),
+      cost_per_unit: Math.round(Number($('#ingredient-cost').value) * COST_TO_CENTAVOS),
+    });
+    form.reset();
+    notify('Ingredient added.');
+    await loadInventory();
+  } catch (error) { notify(error.message); }
+};
+$('#refresh-inventory').onclick = () => loadInventory().then(() => notify('Inventory refreshed.')).catch((error) => notify(error.message));
+$('#ingredients').onclick = async (event) => {
+  const button = event.target.closest('button[data-a]');
+  if (!button) return;
+  const id = button.dataset.id;
+  try {
+    if (button.dataset.a === 'restock') {
+      const qty = prompt('Quantity to add:');
+      if (qty === null) return;
+      const amount = Number(qty);
+      if (!Number.isFinite(amount) || amount <= 0) throw new Error('Enter a quantity greater than zero.');
+      const note = prompt('Restock note (optional):');
+      if (note === null) return;
+      await api('POST', `/ingredients/${id}/restock`, { qty: amount, note });
+      notify('Stock restocked.');
+    } else if (button.dataset.a === 'adjust') {
+      const change = prompt('Stock change (positive to add, negative to subtract):');
+      if (change === null) return;
+      const amount = Number(change);
+      if (!Number.isFinite(amount) || amount === 0) throw new Error('Enter a non-zero stock change.');
+      const reason = amount < 0 ? 'waste' : 'adjustment';
+      const note = prompt('Reason or note for this adjustment:');
+      if (note === null) return;
+      await api('POST', `/ingredients/${id}/adjust`, { change: amount, reason, note });
+      notify('Stock adjusted.');
+    } else if (button.dataset.a === 'edit') {
+      const row = button.closest('tr');
+      const currentName = row.cells[0].textContent;
+      const currentUnit = row.cells[1].textContent.replace(/^-?[\d.]+\s*/, '');
+      const currentReorder = Number.parseFloat(row.cells[2].textContent);
+      const currentCost = Number(row.cells[3].textContent.replace(/[^\d.]/g, ''));
+      const name = prompt('Ingredient name:', currentName);
+      if (name === null) return;
+      const unit = prompt('Unit (g, ml, pc):', currentUnit);
+      if (unit === null) return;
+      const reorder = prompt('Reorder level:', String(currentReorder));
+      if (reorder === null) return;
+      const cost = prompt('Cost per unit (₱):', String(currentCost));
+      if (cost === null) return;
+      const reorderLevel = Number(reorder), unitCost = Number(cost);
+      if (!Number.isFinite(reorderLevel) || reorderLevel < 0 || !Number.isFinite(unitCost) || unitCost < 0)
+        throw new Error('Reorder level and unit cost must be zero or greater.');
+      await api('PUT', `/ingredients/${id}`, { name, unit, reorder_level: reorderLevel, cost_per_unit: Math.round(unitCost * COST_TO_CENTAVOS) });
+      notify('Ingredient details updated.');
+    }
+    await loadInventory();
+  } catch (error) { notify(error.message); }
+};
+$('#change-pin').onclick = async () => {
+  const oldPin = prompt('Current PIN:');
+  if (oldPin === null) return;
+  const newPin = prompt('New PIN (4 to 8 digits):');
+  if (newPin === null) return;
+  try { await api('POST', '/me/pin', { old_pin: oldPin, new_pin: newPin }); notify('PIN changed.'); }
+  catch (error) { notify(error.message); }
+};
+
+loadSettings();
+(async () => {
+  try {
+    const me = await api('GET', '/me');
+    if (me.role !== 'owner') { location.replace('/pos.html'); return; }
+    $('#who').textContent = me.name;
+    await showView('reports');
+    setInterval(() => {
+      if (!$('#view-reports').hidden) loadReports().catch((error) => notify(error.message));
+    }, 30000);
+  } catch (error) { notify(error.message); }
+})();
+</script></body></html>
