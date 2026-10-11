@@ -51,6 +51,18 @@ router.get('/reports/trend', (req, res) => {
     estimated_profit: row.uncosted_items ? null : row.net_sales - row.ingredient_cost,
   }));
   const uncostedItems = buckets.reduce((sum, row) => sum + row.uncosted_items, 0);
+  const topItems = db.prepare(`
+    SELECT oi.name, SUM(oi.qty) AS qty, SUM(oi.unit_price * oi.qty) AS revenue
+    FROM order_items oi JOIN orders o ON o.id = oi.order_id
+    WHERE o.status = 'paid' AND date(o.paid_at) BETWEEN ? AND ?
+    GROUP BY oi.name ORDER BY qty DESC, revenue DESC LIMIT 10
+  `).all(range.start, range.end);
+  const paymentMethods = db.prepare(`
+    SELECT p.method, COUNT(DISTINCT p.order_id) AS transactions, SUM(p.amount) AS amount
+    FROM payments p JOIN orders o ON o.id = p.order_id
+    WHERE o.status = 'paid' AND date(o.paid_at) BETWEEN ? AND ?
+    GROUP BY p.method ORDER BY amount DESC
+  `).all(range.start, range.end);
   res.json({
     period, date, start: range.start, end: range.end,
     net_sales: buckets.reduce((sum, row) => sum + row.net_sales, 0),
@@ -60,6 +72,8 @@ router.get('/reports/trend', (req, res) => {
     uncosted_sales: buckets.reduce((sum, row) => sum + row.uncosted_sales, 0),
     uncosted_items: uncostedItems,
     buckets,
+    top_items: topItems,
+    payment_methods: paymentMethods,
   });
 });
 
@@ -76,13 +90,6 @@ router.get('/reports/summary', (req, res) => {
     average: t.orders ? Math.round(t.revenue / t.orders) : 0,
     open_orders: one("SELECT COUNT(*) AS n FROM orders WHERE status IN ('open','preparing','served')").n,
     voided: one("SELECT COUNT(*) AS n FROM orders WHERE status='void' AND date(created_at)=?", date).n,
-    by_method: all(`SELECT p.method, COUNT(*) AS orders, SUM(p.amount) AS amount FROM payments p
-                    JOIN orders o ON o.id=p.order_id WHERE o.status='paid' AND date(o.paid_at)=? GROUP BY p.method`, date),
-    top_items: all(`SELECT oi.name, SUM(oi.qty) AS qty, SUM(oi.unit_price*oi.qty) AS revenue FROM order_items oi
-                    JOIN orders o ON o.id=oi.order_id WHERE o.status='paid' AND date(o.paid_at)=?
-                    GROUP BY oi.name ORDER BY qty DESC, revenue DESC LIMIT 8`, date),
-    by_hour: all(`SELECT CAST(strftime('%H',paid_at) AS INTEGER) AS hour, COUNT(*) AS orders, SUM(total) AS revenue
-                  FROM orders WHERE status='paid' AND date(paid_at)=? GROUP BY hour ORDER BY hour`, date),
     last_7_days: all(`SELECT date(paid_at) AS day, COUNT(*) AS orders, SUM(total) AS revenue FROM orders
                       WHERE status='paid' AND date(paid_at) BETWEEN date(?, '-6 days') AND ? GROUP BY day ORDER BY day`, date, date),
     low_stock: all(`SELECT name, unit, stock, reorder_level FROM ingredients
