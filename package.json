@@ -1,16 +1,29 @@
 {
-  "name": "resto-pos",
-  "version": "0.1.0",
+  "name": "yongs-food-hub-pos",
+  "version": "1.0.0",
   "private": true,
   "type": "commonjs",
   "engines": {
-    "node": ">=22.13"
+    "node": "22.x"
   },
   "scripts": {
-    "setup": "node src/setup.js",
-    "start": "node src/server.js"
+    "setup": "node server/seed.js",
+    "dev": "concurrently -k -n api,web -c yellow,red \"node --watch server/index.js\" \"vite --config client/vite.config.mjs\"",
+    "build": "vite build --config client/vite.config.mjs",
+    "start": "node server/index.js"
   },
   "dependencies": {
-    "express": "^4.19.2"
+    "better-sqlite3": "^13.0.3",
+    "express": "^4.22.3",
+    "knex": "^3.3.0",
+    "pg": "^8.23.1",
+    "@vitejs/plugin-react": "^6.1.2",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-router-dom": "^7.18.4",
+    "vite": "^8.3.4"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.6"
   }
 }

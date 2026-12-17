@@ -8,6 +8,9 @@ class HttpError extends Error {
 }
 const bad = (msg) => new HttpError(400, msg);
 
+// Express 4 does not catch rejected promises from async handlers.
+const ah = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
 function int(v, name, min = 0) {
   if (!Number.isInteger(v) || v < min) throw bad(`${name} must be a whole number >= ${min}`);
   return v;
@@ -29,6 +32,14 @@ const idParam = (v) => {
   if (!Number.isInteger(n) || n < 1) throw bad('Invalid id');
   return n;
 };
+const validDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+// Date arithmetic on YYYY-MM-DD strings (no timezone surprises).
+function addDays(date, days) {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
 
 function hashPin(pin) {
   const salt = crypto.randomBytes(16);
@@ -46,4 +57,4 @@ function checkPin(pin, stored) {
   return crypto.timingSafeEqual(actual, expected);
 }
 
-module.exports = { HttpError, bad, int, num, str, found, idParam, hashPin, checkPin };
+module.exports = { HttpError, bad, ah, int, num, str, found, idParam, validDate, addDays, hashPin, checkPin };
